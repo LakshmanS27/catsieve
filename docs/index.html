@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>catsieve — 2PL IRT Item Sieving &amp; Adaptive Testing for LLM Evals</title>
+  <meta
+    name="description"
+    content="Python package that sieves broken and dead-weight LLM benchmark questions via 2PL IRT and runs early-stopping Computerized Adaptive Testing (CAT)."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-alt: #f3f1eb;
+      --ink: #171a1f;
+      --ink-muted: #525866;
+      --border: #dedad0;
+      --accent: #0072b2;
+      --accent-dark: #005587;
+      --accent-tint: #eef6fb;
+      --good: #009e73;
+      --bad: #d55e00;
+      --warn: #e69f00;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Public Sans", system-ui, -apple-system, sans-serif;
+      --serif: "Spectral", Georgia, serif;
+      --radius: 8px;
+      --shadow: 0 2px 10px rgba(23, 26, 31, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    body {
+      margin: 0;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: var(--accent-tint);
+      color: var(--accent-dark);
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--accent-dark);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 2.5rem));
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(250, 249, 246, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 60px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .version-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--accent-dark);
+      background: var(--accent-tint);
+      border: 1px solid #c9e1f0;
+      border-radius: 999px;
+      padding: 0.1rem 0.5rem;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.92rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      color: var(--ink);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.5rem 0 3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: clamp(2.1rem, 3.6vw, 2.95rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      margin: 0 0 1.1rem;
+      color: var(--ink);
+    }
+
+    .lead {
+      font-size: 1.08rem;
+      color: var(--ink-muted);
+      max-width: 58ch;
+      margin: 0 0 1.5rem;
+    }
+
+    .install-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.65rem 0.85rem;
+      box-shadow: var(--shadow);
+      max-width: 430px;
+      margin-bottom: 1.25rem;
+    }
+
+    .install-bar code {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    .copy-btn {
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #e9e5dc;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.62rem 1.05rem;
+      border-radius: var(--radius);
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .summary-points {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.93rem;
+      color: var(--ink-muted);
+    }
+
+    .summary-points li {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transform: translateY(-1px);
+    }
+
+    /* Interactive Demo Panel */
+    .workbench {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .wb-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .wb-tab {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 0.7rem 0.9rem;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .wb-tab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+
+    .wb-body {
+      padding: 1.15rem 1.25rem 1.25rem;
+    }
+
+    .wb-caption {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+      margin: 0 0 0.85rem;
+    }
+
+    .wb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    .wb-controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .wb-stats {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      background: var(--surface-alt);
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    svg.chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fcfcfa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      margin-top: 0.7rem;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    /* Sections */
+    section.band {
+      padding: 3rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.6rem;
+    }
+
+    .section-intro {
+      color: var(--ink-muted);
+      max-width: 68ch;
+      margin: 0 0 1.75rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.45rem;
+    }
+
+    .panel h3 {
+      margin: 0 0 0.55rem;
+      font-size: 1.06rem;
+      font-weight: 700;
+    }
+
+    .panel p {
+      margin: 0 0 0.75rem;
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+    }
+
+    .panel ul {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+    }
+
+    .panel li + li {
+      margin-top: 0.35rem;
+    }
+
+    /* Code block */
+    .code-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .code-tab {
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .code-tab[aria-selected="true"] {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1.15rem 1.25rem;
+      background: #171a1f;
+      color: #f3f4f6;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 0.72rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+
+    footer {
+      padding: 2rem 0 2.5rem;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.25rem;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        gap: 0.85rem;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .nav-hide-sm {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-row">
+      <a class="brand" href="#">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" />
+        </svg>
+        <span>catsieve</span>
+        <span class="version-pill">v0.1.0</span>
+      </a>
+      <nav aria-label="Primary">
+        <a class="nav-hide-sm" href="#how-it-works">How It Works</a>
+        <a class="nav-hide-sm" href="#validation">Validation</a>
+        <a class="nav-hide-sm" href="#quickstart">Quickstart</a>
+        <a href="https://pypi.org/project/catsieve/" target="_blank" rel="noopener">PyPI</a>
+        <a href="https://github.com/LakshmanS27/catsieve" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <h1>Stop paying to run broken questions and 1,000-item eval suites.</h1>
+          <p class="lead">
+            <strong>catsieve</strong> fits a 2-parameter Item Response Theory (2PL IRT) model on your
+            historical LLM eval logs to weed out mislabeled or dead-weight questions, then runs
+            adaptive early-stopping testing with exact error bars.
+          </p>
+
+          <div class="install-bar">
+            <code id="install-cmd">pip install catsieve</code>
+            <button class="copy-btn" type="button" id="copy-install-btn">Copy</button>
+          </div>
+
+          <div class="cta-row">
+            <a class="btn-primary" href="https://pypi.org/project/catsieve/" target="_blank" rel="noopener">
+              View on PyPI
+            </a>
+            <a class="btn-secondary" href="https://github.com/LakshmanS27/catsieve" target="_blank" rel="noopener">
+              Source on GitHub
+            </a>
+          </div>
+
+          <ul class="summary-points">
+            <li>
+              <span class="dot" style="background: var(--bad);"></span>
+              <span>Flags inverted (<em>a</em> &le; 0), saturated, and context-unstable (DIF) items.</span>
+            </li>
+            <li>
+              <span class="dot" style="background: var(--accent);"></span>
+              <span>Selects max Fisher-information questions per skill domain until SE(&theta;) &lt; &tau;.</span>
+            </li>
+            <li>
+              <span class="dot" style="background: var(--good);"></span>
+              <span>Reads EleutherAI <code>lm-eval-harness</code> JSONL, Hugging Face Leaderboard, and CSV/NPZ.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="workbench" aria-label="Interactive 2PL IRT and CAT mechanism preview">
+          <div class="wb-tabs" role="tablist">
+            <button class="wb-tab" role="tab" aria-selected="true" aria-controls="panel-sieve" id="tab-sieve" type="button">
+              1. The Sieve (2PL Curves)
+            </button>
+            <button class="wb-tab" role="tab" aria-selected="false" aria-controls="panel-cat" id="tab-cat" type="button">
+              2. Adaptive CAT Loop
+            </button>
+          </div>
+
+          <div class="wb-body" id="panel-sieve" role="tabpanel" aria-labelledby="tab-sieve">
+            <p class="wb-caption">
+              Item Characteristic Curves show pass probability <em>P(pass | &theta;)</em>. Stronger
+              models (&theta; &gt; 0) should pass healthy questions more often; inverted items flip downward.
+            </p>
+            <svg class="chart" viewBox="0 0 460 230" role="img" aria-label="2PL Item Characteristic Curves comparing healthy, inverted, and saturated items">
+              <line x1="52" y1="20" x2="52" y2="195" stroke="#c8c4b8" stroke-width="1" />
+              <line x1="52" y1="195" x2="440" y2="195" stroke="#c8c4b8" stroke-width="1" />
+              <line x1="52" y1="107.5" x2="440" y2="107.5" stroke="#ebe8df" stroke-dasharray="4 4" />
+              <line x1="246" y1="20" x2="246" y2="195" stroke="#ebe8df" stroke-dasharray="4 4" />
+
+              <!-- Healthy item: a=1.8, b=0.1 -->
+              <path d="M52,194 C135,193 185,175 246,101 C307,27 357,21 440,20" fill="none" stroke="#009e73" stroke-width="2.6" />
+              <!-- Inverted/broken item: a=-1.2, b=0.0 -->
+              <path d="M52,24 C125,28 190,62 246,108 C302,154 367,187 440,191" fill="none" stroke="#d55e00" stroke-width="2.4" stroke-dasharray="6 4" />
+              <!-- Ceiling saturated: everyone passes -->
+              <path d="M52,23 L440,21" fill="none" stroke="#0072b2" stroke-width="2" stroke-dasharray="2 4" />
+
+              <text x="44" y="25" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">1.0</text>
+              <text x="44" y="111" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">0.5</text>
+              <text x="44" y="198" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">0.0</text>
+              <text x="56" y="212" font-size="10" fill="#525866" font-family="JetBrains Mono, monospace">-3</text>
+              <text x="246" y="212" font-size="10" fill="#525866" text-anchor="middle" font-family="JetBrains Mono, monospace">&theta; = 0 (capability)</text>
+              <text x="436" y="212" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">+3</text>
+            </svg>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background: #009e73;"></span> Healthy (kept: a = +1.8)</span>
+              <span class="legend-item"><span class="swatch" style="background: #d55e00;"></span> Broken/Mislabeled (flagged: a = -1.2)</span>
+              <span class="legend-item"><span class="swatch" style="background: #0072b2;"></span> Dead-weight (100% pass)</span>
+            </div>
+          </div>
+
+          <div class="wb-body" id="panel-cat" role="tabpanel" aria-labelledby="tab-cat" hidden>
+            <p class="wb-caption">
+              Simulated online Laplace update: drag target model skill <em>&theta;</em> to see how
+              adaptive selection converges in ~30 steps instead of running 1,000 items.
+            </p>
+            <div class="wb-controls">
+              <label for="theta-slider">
+                True model &theta;: <span id="theta-val" style="font-family: var(--mono);">+0.8</span>
+                <input id="theta-slider" type="range" min="-2.0" max="2.0" step="0.2" value="0.8" />
+              </label>
+              <span class="wb-stats" id="cat-readout">est: +0.82 &plusmn; 0.21 (28 items)</span>
+            </div>
+            <svg class="chart" id="cat-svg" viewBox="0 0 460 215" role="img" aria-label="Simulated CAT convergence trajectory of estimated theta and confidence band">
+            </svg>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background: #0072b2;"></span> Estimated &theta; &plusmn; 95% CI</span>
+              <span class="legend-item"><span class="swatch" style="background: #009e73;"></span> True model &theta;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="how-it-works">
+      <div class="container">
+        <h2>Two stages: clean the benchmark, then test adaptively</h2>
+        <p class="section-intro">
+          Built with NumPy and SciPy using masked EM over Gauss&ndash;Hermite quadrature and online
+          Laplace posterior updates. Missing cells stay masked—never silently treated as failures.
+        </p>
+
+        <div class="two-col">
+          <div class="panel">
+            <h3>1. The Sieve (<code>catsieve.sieve</code>)</h3>
+            <p>
+              Calibrates difficulty (<em>b</em>) and discrimination (<em>a</em>) in slope&ndash;intercept
+              space across historical checkpoints using <code>L-BFGS-B</code>.
+            </p>
+            <ul>
+              <li>Quarantines negative-signal (<em>a</em> &le; 0) and low-signal items.</li>
+              <li>Removes ceiling/floor saturated dead-weight questions.</li>
+              <li>Audits Differential Item Functioning (DIF) across model families, quantizations, and prompt/parser versions with BH-FDR control.</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>2. The CAT Engine (<code>catsieve.cat</code>)</h3>
+            <p>
+              Replaces exhaustive full-suite runs during CI and prompt iteration with an adaptive loop
+              that halts as soon as uncertainty drops below threshold.
+            </p>
+            <ul>
+              <li>Selects maximum Fisher-information items balanced across skill domains.</li>
+              <li>Prevents benchmark overfitting with Sympson&ndash;Hetter exposure caps and random safety probes.</li>
+              <li>Outputs latent &theta; &plusmn; SE and projected full-suite accuracy with 95% confidence bounds.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="validation">
+      <div class="container">
+        <h2>Observed Validation Results</h2>
+        <p class="section-intro">
+          Evaluated on real item-level logs from Hugging Face Open LLM Leaderboard (GSM8K, 24 checkpoints
+          &times; 1,319 items) and a 45-checkpoint &times; 300-item multi-domain benchmark with 12% missingness.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark Run</th>
+                <th class="num">Total Items</th>
+                <th class="num">Healthy Retained</th>
+                <th class="num">CAT Items Used</th>
+                <th class="num">Item Savings</th>
+                <th class="num">Correlation vs Full</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Open LLM Leaderboard (GSM8K, 16 train / 8 held-out)</td>
+                <td class="num">1,319</td>
+                <td class="num">283</td>
+                <td class="num">118.3</td>
+                <td class="num">58.2%</td>
+                <td class="num">r = 0.9985</td>
+              </tr>
+              <tr>
+                <td>Multi-domain Demo (math, coding, reasoning; 31/14 split)</td>
+                <td class="num">300</td>
+                <td class="num">210</td>
+                <td class="num">100.0</td>
+                <td class="num">52.4%</td>
+                <td class="num">&rho; = 0.9912</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="quickstart">
+      <div class="container">
+        <h2>Quickstart</h2>
+        <p class="section-intro">
+          Install core dependencies (<code>numpy</code>, <code>scipy</code>) via <code>pip install catsieve</code>,
+          or <code>pip install "catsieve[all]"</code> for Hugging Face datasets and Matplotlib diagnostics.
+        </p>
+
+        <div class="code-tabs" role="tablist">
+          <button class="code-tab" role="tab" aria-selected="true" id="tab-py" type="button">Python API</button>
+          <button class="code-tab" role="tab" aria-selected="false" id="tab-cli" type="button">CLI</button>
+        </div>
+
+        <pre id="code-py"><code>from catsieve import CATEngine, MatrixReplayEvaluator, StoppingConfig, load_lm_eval_samples, run_sieve
+
+# 1. Load EleutherAI lm-eval-harness per-sample logs (keeps missing cells masked)
+matrix = load_lm_eval_samples(["runs/ckpt_1", "runs/ckpt_2", "..."])
+
+# 2. Fit 2PL IRT model, sieve broken/saturated/DIF items, and build clean bank
+report, bank = run_sieve(matrix)
+print(report.to_markdown())
+
+# 3. Run adaptive CAT on a held-out checkpoint with early stopping
+engine = CATEngine(bank, stopping_config=StoppingConfig(se_threshold=0.20, max_items=100))
+result = engine.run(MatrixReplayEvaluator(heldout_matrix, checkpoint_idx=0))
+print(result.summary())</code></pre>
+
+        <pre id="code-cli" hidden><code># Convert logs into a masked evaluation matrix
+catsieve ingest --lm-eval runs/ckpt_* --out eval_matrix.npz
+
+# Run 2PL IRT sieve, calibrate exposure control, and generate diagnostic plots
+catsieve sieve --matrix eval_matrix.npz --out-bank bank.json \
+  --out-markdown sieve_report.md --out-plot-map sieve_map.png --max-exposure 0.25
+
+# Evaluate a checkpoint adaptively or run a split-checkpoint benchmark
+catsieve run-cat --bank bank.json --matrix heldout.npz --se-threshold 0.20
+catsieve benchmark --matrix eval_matrix.npz --se-threshold 0.20 --out bench.json</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <span>MIT License &middot; Built by LakshmanS27</span>
+      <div class="footer-links">
+        <a href="https://pypi.org/project/catsieve/" target="_blank" rel="noopener">PyPI Package</a>
+        <a href="https://github.com/LakshmanS27/catsieve" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Copy install command
+    const copyBtn = document.getElementById("copy-install-btn");
+    const installCmd = document.getElementById("install-cmd");
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(installCmd.textContent.trim());
+        copyBtn.textContent = "Copied";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+      } catch {
+        copyBtn.textContent = "pip install catsieve";
+      }
+    });
+
+    // Workbench tabs
+    const tabSieve = document.getElementById("tab-sieve");
+    const tabCat = document.getElementById("tab-cat");
+    const panelSieve = document.getElementById("panel-sieve");
+    const panelCat = document.getElementById("panel-cat");
+
+    function showWorkbench(which) {
+      const isSieve = which === "sieve";
+      tabSieve.setAttribute("aria-selected", String(isSieve));
+      tabCat.setAttribute("aria-selected", String(!isSieve));
+      panelSieve.hidden = !isSieve;
+      panelCat.hidden = isSieve;
+      if (!isSieve) renderCatChart(parseFloat(thetaSlider.value));
+    }
+    tabSieve.addEventListener("click", () => showWorkbench("sieve"));
+    tabCat.addEventListener("click", () => showWorkbench("cat"));
+
+    // Interactive deterministic CAT convergence preview
+    const thetaSlider = document.getElementById("theta-slider");
+    const thetaVal = document.getElementById("theta-val");
+    const catReadout = document.getElementById("cat-readout");
+    const catSvg = document.getElementById("cat-svg");
+
+    function renderCatChart(trueTheta) {
+      thetaVal.textContent = (trueTheta >= 0 ? "+" : "") + trueTheta.toFixed(1);
+      const nSteps = 30;
+      let est = 0.0;
+      let info = 1.0;
+      const trace = [];
+      for (let k = 1; k <= nSteps; k++) {
+        // Fisher info peaks near 0.25 * a^2 with a ~ 1.65 -> ~0.68 per optimal item
+        const itemInfo = 0.65 / (1 + 0.12 * Math.pow(est - trueTheta, 2));
+        info += itemInfo;
+        const se = 1 / Math.sqrt(info);
+        // Deterministic noisy-response convergence curve toward trueTheta
+        const jitter = Math.sin(k * 1.9 + trueTheta * 3.1) * se * 0.45;
+        est = est + (trueTheta - est) * 0.24 + jitter * 0.22;
+        trace.push({ k, est, se });
+      }
+      const last = trace[trace.length - 1];
+      catReadout.textContent =
+        "est: " + (last.est >= 0 ? "+" : "") + last.est.toFixed(2) +
+        " \u00B1 " + last.se.toFixed(2) + " (" + nSteps + " items)";
+
+      const x0 = 46, x1 = 442, y0 = 18, y1 = 188;
+      const mapX = (k) => x0 + ((k - 1) / (nSteps - 1)) * (x1 - x0);
+      const mapY = (th) => y0 + ((3.0 - Math.max(-3.0, Math.min(3.0, th))) / 6.0) * (y1 - y0);
+
+      const upperPts = trace.map((p) => `${mapX(p.k).toFixed(1)},${mapY(p.est + 1.96 * p.se).toFixed(1)}`);
+      const lowerPts = trace.slice().reverse().map((p) => `${mapX(p.k).toFixed(1)},${mapY(p.est - 1.96 * p.se).toFixed(1)}`);
+      const midPts = trace.map((p) => `${mapX(p.k).toFixed(1)},${mapY(p.est).toFixed(1)}`);
+      const trueY = mapY(trueTheta).toFixed(1);
+
+      catSvg.innerHTML = `
+        <line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="#c8c4b8" stroke-width="1" />
+        <line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#c8c4b8" stroke-width="1" />
+        <line x1="${x0}" y1="${mapY(0).toFixed(1)}" x2="${x1}" y2="${mapY(0).toFixed(1)}" stroke="#ebe8df" stroke-dasharray="4 4" />
+        <polygon points="${upperPts.concat(lowerPts).join(" ")}" fill="#56b4e9" fill-opacity="0.22" />
+        <line x1="${x0}" y1="${trueY}" x2="${x1}" y2="${trueY}" stroke="#009e73" stroke-width="1.8" stroke-dasharray="5 4" />
+        <polyline points="${midPts.join(" ")}" fill="none" stroke="#0072b2" stroke-width="2.4" />
+        <text x="38" y="24" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">+3</text>
+        <text x="38" y="${(mapY(0) + 3).toFixed(1)}" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">0</text>
+        <text x="38" y="188" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">-3</text>
+        <text x="${x0}" y="204" font-size="10" fill="#525866" font-family="JetBrains Mono, monospace">step 1</text>
+        <text x="${x1}" y="204" font-size="10" fill="#525866" text-anchor="end" font-family="JetBrains Mono, monospace">step ${nSteps}</text>
+      `;
+    }
+
+    thetaSlider.addEventListener("input", () => renderCatChart(parseFloat(thetaSlider.value)));
+
+    // Code tabs
+    const tabPy = document.getElementById("tab-py");
+    const tabCli = document.getElementById("tab-cli");
+    const codePy = document.getElementById("code-py");
+    const codeCli = document.getElementById("code-cli");
+    tabPy.addEventListener("click", () => {
+      tabPy.setAttribute("aria-selected", "true");
+      tabCli.setAttribute("aria-selected", "false");
+      codePy.hidden = false;
+      codeCli.hidden = true;
+    });
+    tabCli.addEventListener("click", () => {
+      tabPy.setAttribute("aria-selected", "false");
+      tabCli.setAttribute("aria-selected", "true");
+      codePy.hidden = true;
+      codeCli.hidden = false;
+    });
+  </script>
+</body>
+</html>

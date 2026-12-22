@@ -1,0 +1,30 @@
+{
+  "results": {
+    "mmlu_abstract_algebra": {
+      "alias": "mmlu_abstract_algebra",
+      "acc,none": 0.6
+    },
+    "gsm8k": {
+      "alias": "gsm8k",
+      "exact_match,strict-match": 0.6666666666666666,
+      "exact_match,flexible-extract": 0.8333333333333334
+    }
+  },
+  "configs": {
+    "mmlu_abstract_algebra": {"task": "mmlu_abstract_algebra", "num_fewshot": 5},
+    "gsm8k": {"task": "gsm8k", "num_fewshot": 5}
+  },
+  "n-fewshot": {
+    "mmlu_abstract_algebra": 5,
+    "gsm8k": 5
+  },
+  "model_name": "Qwen/Qwen2.5-1.5B",
+  "model_source": "hf",
+  "model_args": "pretrained=Qwen/Qwen2.5-1.5B,dtype=float16,load_in_4bit=True",
+  "lm_eval_version": "0.4.4",
+  "git_hash": "abc1234",
+  "task_hashes": {
+    "mmlu_abstract_algebra": "aa_hash_v1",
+    "gsm8k": "gsm_hash_v1"
+  }
+}

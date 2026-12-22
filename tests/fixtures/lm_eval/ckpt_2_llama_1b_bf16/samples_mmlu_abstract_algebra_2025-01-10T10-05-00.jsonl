@@ -1,0 +1,6 @@
+{"doc_id": 0, "doc": {"question": "Q0"}, "target": 1, "filter": "none", "acc": true, "acc_norm": true}
+{"doc_id": 1, "doc": {"question": "Q1"}, "target": 2, "filter": "none", "acc": true, "acc_norm": true}
+{"doc_id": 2, "doc": {"question": "Q2"}, "target": 1, "filter": "none", "acc": false, "acc_norm": false}
+{"doc_id": 3, "doc": {"question": "Q3"}, "target": 1, "filter": "none", "acc": 1, "acc_norm": 1}
+{"doc_id": 4, "doc": {"question": "Q4"}, "target": 1, "filter": "none", "acc": 1, "acc_norm": 1}
+{"doc_id": 5, "doc": {"question": "Q5"}, "target": 1, "filter": "none", "acc": 0, "acc_norm": 0}

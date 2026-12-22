@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "catsieve"
+version = "0.1.0"
+description = "2PL IRT evaluation item sieving and Computerized Adaptive Testing (CAT) for LLM benchmarks"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    {name = "LakshmanS27", email = "slakshman2004@gmail.com"},
+]
+keywords = [
+    "irt",
+    "item-response-theory",
+    "computerized-adaptive-testing",
+    "llm-evaluation",
+    "psychometrics",
+    "benchmarking",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+]
+
+[project.optional-dependencies]
+hf = ["datasets>=2.18", "huggingface-hub>=0.22"]
+pandas = ["pandas>=2.0"]
+viz = ["matplotlib>=3.8"]
+all = ["datasets>=2.18", "huggingface-hub>=0.22", "pandas>=2.0", "matplotlib>=3.8"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+catsieve = "catsieve.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/LakshmanS27/catsieve"
+Repository = "https://github.com/LakshmanS27/catsieve"
+Issues = "https://github.com/LakshmanS27/catsieve/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

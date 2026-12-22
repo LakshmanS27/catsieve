@@ -1,0 +1,10 @@
+{"doc_id": 0, "doc": {"question": "G0"}, "target": "#### 18", "filter": "strict-match", "exact_match": 1.0}
+{"doc_id": 0, "doc": {"question": "G0"}, "target": "#### 18", "filter": "flexible-extract", "exact_match": 1.0}
+{"doc_id": 1, "doc": {"question": "G1"}, "target": "#### 3", "filter": "strict-match", "exact_match": 1.0}
+{"doc_id": 1, "doc": {"question": "G1"}, "target": "#### 3", "filter": "flexible-extract", "exact_match": 1.0}
+{"doc_id": 2, "doc": {"question": "G2"}, "target": "#### 70000", "filter": "strict-match", "exact_match": 1.0}
+{"doc_id": 2, "doc": {"question": "G2"}, "target": "#### 70000", "filter": "flexible-extract", "exact_match": 1.0}
+{"doc_id": 4, "doc": {"question": "G4"}, "target": "#### 20", "filter": "strict-match", "exact_match": 1.0}
+{"doc_id": 4, "doc": {"question": "G4"}, "target": "#### 20", "filter": "flexible-extract", "exact_match": 1.0}
+{"doc_id": 5, "doc": {"question": "G5"}, "target": "#### 64", "filter": "strict-match", "exact_match": 0.0}
+{"doc_id": 5, "doc": {"question": "G5"}, "target": "#### 64", "filter": "flexible-extract", "exact_match": 1.0}
