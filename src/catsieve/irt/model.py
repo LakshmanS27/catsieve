@@ -70,8 +70,11 @@ def test_info_2pl(
     theta_arr = np.asarray(theta, dtype=np.float64)
     if theta_arr.ndim == 0:
         return float(np.sum(fisher_info_2pl(float(theta_arr), a, b)))
-    info_mat = fisher_info_2pl(theta_arr[:, None], a[None, :], b[None, :])
-    return np.sum(info_mat, axis=1)
+    info_mat = np.asarray(
+        fisher_info_2pl(theta_arr[:, None], a[None, :], b[None, :]),
+        dtype=np.float64,
+    )
+    return np.asarray(np.sum(info_mat, axis=1), dtype=np.float64)
 
 
 def projected_bank_accuracy(
